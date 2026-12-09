@@ -24,6 +24,11 @@ def generate_launch_description():
         default_value='/dev/ttyACM0',
         description='Porta serial do controlador GRBL.',
     )
+    use_unity_arg = DeclareLaunchArgument(
+        'use_unity',
+        default_value='true',
+        description='Se true, inicia o ros_tcp_endpoint para conexão com o Unity.',
+    )
 
     xacro_file = PathJoinSubstitution([
         FindPackageShare('arctos_urdf_description'),
@@ -50,6 +55,7 @@ def generate_launch_description():
         use_gui_arg,
         camera_index_arg,
         serial_port_arg,
+        use_unity_arg,
 
         # 1. Robô real/atual (/joint_states)
         Node(
@@ -96,10 +102,20 @@ def generate_launch_description():
             }],
         ),
 
-        # 5. RViz2 único (com Painel Lateral embutido + Gizmo 6-DOF + Robô Atual/Prévia + Câmera)
+        # 5. Ponte TCP para o Unity (porta 10000)
+        Node(
+            package='ros_tcp_endpoint',
+            executable='default_server_endpoint',
+            name='ros_tcp_endpoint',
+            output='screen',
+            parameters=[{'ROS_IP': '0.0.0.0', 'ROS_TCP_PORT': 10000}],
+            condition=IfCondition(LaunchConfiguration('use_unity')),
+        ),
+
+        # 6. RViz2 único (com Painel Lateral embutido + Gizmo 6-DOF + Robô Atual/Prévia + Câmera)
         rviz_node,
 
-        # 6. Encerra todos os nós automaticamente quando a janela do RViz2 for fechada no X
+        # 7. Encerra todos os nós automaticamente quando a janela do RViz2 for fechada no X
         RegisterEventHandler(
             OnProcessExit(
                 target_action=rviz_node,
