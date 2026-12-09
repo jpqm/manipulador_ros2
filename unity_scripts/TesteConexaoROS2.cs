@@ -24,6 +24,7 @@ public class TesteConexaoROS2 : MonoBehaviour
     [Header("Reproducao da Trajetoria")]
     [SerializeField] private float fpsRecebido = 30f;
     [SerializeField, Range(0.1f, 3f)] private float escalaVelocidade = 1f;
+    [SerializeField] private bool modoCinematico = true;
 
     [Header("Estabilidade Visual (evita o robo desabar no Play)")]
     [SerializeField] private bool configurarFisicaVisual = true;
@@ -196,6 +197,15 @@ public class TesteConexaoROS2 : MonoBehaviour
         for (int i = 0; i < _juntas.Count; i++)
         {
             var ab = _juntas[i].ab;
+            if (modoCinematico)
+            {
+                // jointPosition usa radianos (rotacao) e metros (prismatica), eliminando atraso/aceleracao de mola
+                float posRadOuM = ab.jointType == ArticulationJointType.PrismaticJoint
+                    ? pose[i]
+                    : pose[i] * Mathf.Deg2Rad;
+                ab.jointPosition = new ArticulationReducedSpace(posRadOuM);
+                ab.jointVelocity = new ArticulationReducedSpace(0f);
+            }
             var drive = ab.xDrive;
             drive.target = pose[i];
             ab.xDrive = drive;
